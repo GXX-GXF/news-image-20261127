@@ -7,7 +7,6 @@ two runs always produce identical bytes. Standard library only.
 
 import os
 import shutil
-import tempfile
 from pathlib import Path
 
 
@@ -31,28 +30,10 @@ def output_dir_from_env() -> Path:
     return out_dir
 
 
-def copy_atomically(source: Path, destination: Path) -> None:
-    """Copy source to destination without exposing a partial file."""
-    # Write to a temporary file in the output directory first, then
-    # replace the destination atomically so a partial copy is never
-    # left behind as entry.png.
-    fd, tmp_name = tempfile.mkstemp(
-        prefix=".entry-", suffix=".tmp", dir=destination.parent
-    )
-    tmp_path = Path(tmp_name)
-    try:
-        with os.fdopen(fd, "wb") as tmp_file, source.open("rb") as source_file:
-            shutil.copyfileobj(source_file, tmp_file)
-        os.replace(tmp_path, destination)
-    except BaseException:
-        tmp_path.unlink(missing_ok=True)
-        raise
-
-
 def main() -> None:
     source = contest_image_path()
     destination = output_dir_from_env() / "entry.png"
-    copy_atomically(source, destination)
+    shutil.copyfile(source, destination)
 
 
 if __name__ == "__main__":
